@@ -7,6 +7,7 @@ requires-python = ">=3.10"
 dependencies = [
     "act-policy-engine @ file:../policy-engine",
     "act-audit-trail @ file:../audit-trail",
+    "act-credential-broker @ file:../credential-broker",
 ]
 
 [project.optional-dependencies]

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from act_audit_trail import AuditLog, VerificationResult
+from act_credential_broker import Credential, CredentialBroker
 from act_policy_engine import (
     AgentDef,
     EvalContext,
@@ -99,6 +100,20 @@ class PolicyBlockedError(RuntimeError):
         super().__init__(reason)
 
 
+@dataclass
+class InterceptResult:
+    """Return value of intercept_tool_call(). Truthy iff the call was
+    allowed, so `if tower.intercept_tool_call(...):` keeps working -- the
+    credential is there for callers that go on to actually invoke the tool
+    and need to redeem() it first."""
+
+    allowed: bool
+    credential: Optional[Credential] = None
+
+    def __bool__(self) -> bool:
+        return self.allowed
+
+
 class ControlTower:
     def __init__(
         self,
@@ -114,6 +129,7 @@ class ControlTower:
         policies_dir: Path = DEFAULT_POLICIES_DIR,
         send_trace_event: Optional[Callable[[dict], None]] = None,
         audit_log_path: Optional[Path] = None,
+        credential_broker: Optional[CredentialBroker] = None,
     ) -> None:
         self.agent_name = agent_name
         # Kept for callers that still construct/pass one; see Policy's docstring.
@@ -124,6 +140,11 @@ class ControlTower:
         # replacement for it -- see audit-trail/README.md for what it does
         # and does not protect against without a real AnchorBackend.
         self.audit_log = AuditLog(audit_log_path) if audit_log_path else None
+        # None unless a broker is given: without one, intercept_tool_call()
+        # only returns allow/deny, same as before phase 3 -- see
+        # credential-broker/README.md for what a credential does and does
+        # not stand in for without a real SecretProvider.
+        self.credential_broker = credential_broker
 
         try:
             self.policy_engine = PolicyEngine(schema_path=schema_path, policies_dir=policies_dir)
@@ -185,12 +206,16 @@ class ControlTower:
         *,
         requires_human_approval: bool = False,
         raise_on_block: bool = False,
-    ) -> bool:
+        credential_ttl_seconds: Optional[int] = None,
+    ) -> InterceptResult:
         """The single interceptor every tool call passes through before it
         executes. Delegates the authorization decision to the Cedar policy
         engine, tracks the state the engine needs as context (spend,
         consecutive same-tool calls), and emits a TraceEvent carrying the
-        engine's full audit record. Returns True if the call is allowed."""
+        engine's full audit record. If a credential_broker is configured and
+        the call is allowed, also issues a short-lived credential scoped to
+        this exact (agent, tool) pair. Returns an InterceptResult, truthy
+        iff the call was allowed."""
         self._roll_day()
 
         last_tool = self._last_tool_by_run.get(run_id)
@@ -231,7 +256,17 @@ class ControlTower:
         if not decision.allow and raise_on_block:
             raise PolicyBlockedError(decision)
 
-        return decision.allow
+        credential = None
+        if decision.allow and self.credential_broker is not None:
+            credential = self.credential_broker.issue(
+                agent_id=self.agent_name,
+                tool_id=tool_name,
+                decision_id=decision.decision_id,
+                allowed=decision.allow,
+                ttl_seconds=credential_ttl_seconds,
+            )
+
+        return InterceptResult(allowed=decision.allow, credential=credential)
 
     def verify_audit_log(self) -> VerificationResult:
         """Walk the hash chain and confirm no entry was tampered with or
