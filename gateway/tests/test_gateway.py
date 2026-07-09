@@ -191,6 +191,17 @@ def test_forwards_allowed_call_to_registered_backend_with_credential_header():
         backend.server_close()
 
 
+def test_health_endpoint():
+    gw = PolicyGateway(build_engine())
+    gw.start()
+    try:
+        with urllib.request.urlopen(f"http://{gw.host}:{gw.port}/health", timeout=5) as resp:
+            assert resp.status == 200
+            assert json.loads(resp.read()) == {"status": "ok"}
+    finally:
+        gw.stop()
+
+
 def test_end_to_end_http_roundtrip():
     gw = PolicyGateway(build_engine())
     gw.start()

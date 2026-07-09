@@ -11,7 +11,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+# act-gateway is not a runtime dependency of ControlTower itself (gateway
+# mode only ever talks to it over plain HTTP via urllib) -- it's only
+# needed to run example_agent_gateway_mode.py, which stands up a real
+# PolicyGateway in-process to demonstrate the HTTP client path against.
+dev = ["pytest>=8.0", "act-gateway @ file:../gateway"]
 
 [build-system]
 requires = ["setuptools>=68.0"]

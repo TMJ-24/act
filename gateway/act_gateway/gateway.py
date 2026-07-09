@@ -187,6 +187,12 @@ class PolicyGateway:
             def log_message(self, fmt, *args):
                 logger.debug(fmt, *args)
 
+            def do_GET(self) -> None:
+                if self.path == "/health":
+                    self._respond(200, {"status": "ok"})
+                else:
+                    self._respond(404, {"error": "not found"})
+
             def do_POST(self) -> None:
                 length = int(self.headers.get("Content-Length", 0))
                 raw = self.rfile.read(length) if length else b""
