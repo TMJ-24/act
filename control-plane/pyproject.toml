@@ -1,0 +1,21 @@
+[project]
+name = "act-control-plane"
+version = "0.1.0"
+description = "Minimal, unauthenticated, read-only FastAPI backend over the ACT audit trail -- scaffolding for a future dashboard, not a production control plane."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "act-audit-trail @ file:../audit-trail",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["act_control_plane*"]

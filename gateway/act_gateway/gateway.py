@@ -138,12 +138,13 @@ class PolicyGateway:
             ),
         )
         audit = decision.to_audit_record()
+        identity = {"run_id": run_id, "agent_id": agent_id, "tool_id": tool_id}
 
         if self.audit_log is not None:
-            self.audit_log.append({"run_id": run_id, "tool_input": tool_input, **audit})
+            self.audit_log.append({**identity, "tool_input": tool_input, **audit})
 
         if not decision.allow:
-            return 403, {"allowed": False, **audit}
+            return 403, {"allowed": False, **identity, **audit}
 
         credential: Optional[Credential] = None
         if self.credential_broker is not None:
@@ -158,15 +159,16 @@ class PolicyGateway:
                 "executed": False,
                 "note": f"no backend registered for tool '{tool_id}' -- call authorized but not forwarded",
                 "credential_token": credential.token if credential else None,
+                **identity,
                 **audit,
             }
 
         try:
             backend_response = self._forward(backend_url, tool_input, credential)
         except urllib.error.URLError as exc:
-            return 502, {"allowed": True, "executed": False, "error": f"backend unreachable: {exc}", **audit}
+            return 502, {"allowed": True, "executed": False, "error": f"backend unreachable: {exc}", **identity, **audit}
 
-        return 200, {"allowed": True, "executed": True, "backend_response": backend_response, **audit}
+        return 200, {"allowed": True, "executed": True, "backend_response": backend_response, **identity, **audit}
 
     def _forward(self, backend_url: str, tool_input: dict, credential: Optional[Credential]) -> dict:
         body = json.dumps(tool_input).encode("utf-8")

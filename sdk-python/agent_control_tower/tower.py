@@ -74,7 +74,8 @@ class TraceEvent:
     """A single tool-call trace sent to the control-plane backend."""
 
     run_id: str
-    tool_name: str
+    agent_id: str
+    tool_id: str
     tool_input: dict
     allowed: bool
     cost_usd: float
@@ -294,7 +295,8 @@ class ControlTower:
 
         event = TraceEvent(
             run_id=run_id,
-            tool_name=tool_name,
+            agent_id=self.agent_name,
+            tool_id=tool_name,
             tool_input=tool_input,
             allowed=decision.allow,
             cost_usd=0.0,
@@ -352,6 +354,9 @@ class ControlTower:
             logger.warning("gateway unreachable during intercept_tool_call -- failing closed: %s", exc)
             response = {
                 "allowed": False,
+                "run_id": run_id,
+                "agent_id": self.agent_name,
+                "tool_id": tool_name,
                 "blocked_by_policy": f"gateway unreachable: {exc}",
                 "matched_policies": [],
                 "policy_engine_fail_closed": True,
