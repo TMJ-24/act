@@ -11,11 +11,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# act-gateway is not a runtime dependency of ControlTower itself (gateway
-# mode only ever talks to it over plain HTTP via urllib) -- it's only
-# needed to run example_agent_gateway_mode.py, which stands up a real
-# PolicyGateway in-process to demonstrate the HTTP client path against.
-dev = ["pytest>=8.0", "act-gateway @ file:../gateway"]
+# Neither act-gateway nor act-control-plane is a runtime dependency of
+# ControlTower itself -- gateway mode only ever talks to it over plain HTTP
+# via urllib, and ControlTower never imports the control plane at all.
+# They're only needed to run the example_agent_*.py scripts that stand up a
+# real PolicyGateway / dashboard in-process to demonstrate against.
+dev = [
+    "pytest>=8.0",
+    "act-gateway @ file:../gateway",
+    "act-control-plane @ file:../control-plane",
+]
 
 [build-system]
 requires = ["setuptools>=68.0"]
