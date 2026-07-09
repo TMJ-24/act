@@ -1,0 +1,47 @@
+{
+  "": {
+    "entityTypes": {
+      "Agent": {
+        "shape": {
+          "type": "Record",
+          "attributes": {
+            "environment": { "type": "String" },
+            "team": { "type": "String" },
+            "maxDailySpendCentsUsd": { "type": "Long" },
+            "approvedHighRiskTools": {
+              "type": "Set",
+              "element": { "type": "Entity", "name": "Tool" }
+            }
+          }
+        }
+      },
+      "Tool": {
+        "shape": {
+          "type": "Record",
+          "attributes": {
+            "riskTier": { "type": "String" },
+            "category": { "type": "String" }
+          }
+        }
+      }
+    },
+    "actions": {
+      "InvokeTool": {
+        "appliesTo": {
+          "principalTypes": ["Agent"],
+          "resourceTypes": ["Tool"],
+          "context": {
+            "type": "Record",
+            "attributes": {
+              "runSpendCentsUsd": { "type": "Long", "required": false },
+              "dailySpendCentsUsd": { "type": "Long", "required": false },
+              "consecutiveSameToolCalls": { "type": "Long", "required": false },
+              "requiresHumanApproval": { "type": "Boolean", "required": false },
+              "humanApproved": { "type": "Boolean", "required": false }
+            }
+          }
+        }
+      }
+    }
+  }
+}

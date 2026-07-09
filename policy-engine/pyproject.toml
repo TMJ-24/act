@@ -1,0 +1,19 @@
+[project]
+name = "act-policy-engine"
+version = "0.1.0"
+description = "Phase 1 enforcement component for Agent Control Tower: a local, fail-closed Cedar policy engine for AI agent tool calls."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "cedarpy>=4.8.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["act_policy_engine*"]

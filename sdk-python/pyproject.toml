@@ -1,0 +1,19 @@
+[project]
+name = "agent-control-tower"
+version = "0.1.0"
+description = "Agent Control Tower Python SDK: wraps a tool-calling agent loop with Cedar-backed policy enforcement, spend/loop tracking, and trace-event emission."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "act-policy-engine @ file:../policy-engine",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["agent_control_tower*"]
