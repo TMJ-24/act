@@ -1,0 +1,21 @@
+[project]
+name = "act-gateway"
+version = "0.1.0"
+description = "Phase 4 enforcement component for Agent Control Tower: a local HTTP gateway enforcing policy and credential checks in front of tool calls."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "act-policy-engine @ file:../policy-engine",
+    "act-audit-trail @ file:../audit-trail",
+    "act-credential-broker @ file:../credential-broker",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["act_gateway*"]
