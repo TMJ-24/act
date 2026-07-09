@@ -9,8 +9,14 @@ Authorization decisions are made by the Cedar policies in
 `PolicyEngine` instance held by `ControlTower`. See
 `../policy-engine/INTEGRATION.md` for the design rationale.
 
+Pass `audit_log_path=...` to `ControlTower` to also append every call's
+merged trace+decision payload to a hash-chained, tamper-evident log backed
+by [`act-audit-trail`](../audit-trail). Call `tower.verify_audit_log()` to
+check the chain hasn't been tampered with or had entries removed.
+
 ```bash
 pip install -e ../policy-engine
+pip install -e ../audit-trail
 pip install -e .
 python example_agent.py
 ```

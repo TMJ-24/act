@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
+from act_audit_trail import AuditLog, VerificationResult
 from act_policy_engine import (
     AgentDef,
     EvalContext,
@@ -112,11 +113,17 @@ class ControlTower:
         schema_path: Path = DEFAULT_SCHEMA_PATH,
         policies_dir: Path = DEFAULT_POLICIES_DIR,
         send_trace_event: Optional[Callable[[dict], None]] = None,
+        audit_log_path: Optional[Path] = None,
     ) -> None:
         self.agent_name = agent_name
         # Kept for callers that still construct/pass one; see Policy's docstring.
         self.policy = policy or Policy()
         self._send_trace_event = send_trace_event or self._log_trace_event
+        # None unless a path is given: appending to a hash-chained log is an
+        # opt-in on top of whatever send_trace_event already does, not a
+        # replacement for it -- see audit-trail/README.md for what it does
+        # and does not protect against without a real AnchorBackend.
+        self.audit_log = AuditLog(audit_log_path) if audit_log_path else None
 
         try:
             self.policy_engine = PolicyEngine(schema_path=schema_path, policies_dir=policies_dir)
@@ -216,12 +223,23 @@ class ControlTower:
             blocked_by_policy=audit["blocked_by_policy"],
             audit=audit,
         )
-        self._send_trace_event(event.to_payload())
+        payload = event.to_payload()
+        self._send_trace_event(payload)
+        if self.audit_log is not None:
+            self.audit_log.append(payload)
 
         if not decision.allow and raise_on_block:
             raise PolicyBlockedError(decision)
 
         return decision.allow
+
+    def verify_audit_log(self) -> VerificationResult:
+        """Walk the hash chain and confirm no entry was tampered with or
+        removed after being written. Raises if no audit_log_path was given
+        at construction time."""
+        if self.audit_log is None:
+            raise RuntimeError("ControlTower was constructed without audit_log_path -- nothing to verify")
+        return self.audit_log.verify()
 
     def _roll_day(self) -> None:
         today = datetime.date.today().isoformat()

@@ -4,12 +4,19 @@ End-to-end smoke test for ControlTower wired to the Cedar policy engine.
 Mirrors policy-engine/examples/demo.py's scenarios, but drives them through
 the SDK's ControlTower.intercept_tool_call() -- the same seam a real
 tool-calling agent loop would call before executing each tool -- rather than
-the engine directly. Run with:
+the engine directly. Also exercises the phase-2 audit trail: every call's
+merged trace+decision payload gets appended to a hash-chained log, which is
+verified (and then shown catching tampering) at the end. Run with:
 
     pip install -e ../policy-engine
+    pip install -e ../audit-trail
     pip install -e .
     python example_agent.py
 """
+
+import json
+import tempfile
+from pathlib import Path
 
 from act_policy_engine import RiskTier
 
@@ -21,6 +28,8 @@ def show(label: str, allowed: bool) -> None:
 
 
 def main() -> None:
+    audit_log_path = Path(tempfile.mkdtemp()) / "audit.jsonl"
+
     tower = ControlTower(
         agent_name="demo-support-agent",
         environment="prod",
@@ -33,6 +42,7 @@ def main() -> None:
             ToolSpec(name="send_payment", risk_tier=RiskTier.HIGH, category="financial"),
             ToolSpec(name="delete_database", risk_tier=RiskTier.CRITICAL, category="destructive"),
         ],
+        audit_log_path=audit_log_path,
     )
 
     run_id = tower.start_run()
@@ -70,6 +80,21 @@ def main() -> None:
         print("   UNEXPECTED: call was allowed")
     except PolicyBlockedError as exc:
         print(f"   DENY (raised PolicyBlockedError: {exc})")
+
+    print()
+    result = tower.verify_audit_log()
+    print(f"8. audit log verify() on untouched chain -> ok={result.ok}, records={result.record_count}")
+
+    lines = audit_log_path.read_text().splitlines()
+    tampered = json.loads(lines[0])
+    original = tampered["record"]["allowed"]
+    tampered["record"]["allowed"] = not original
+    print(f"   tampering with record 0 on disk (flipping 'allowed' from {original} to {not original})...")
+    lines[0] = json.dumps(tampered)
+    audit_log_path.write_text("\n".join(lines) + "\n")
+
+    result = tower.verify_audit_log()
+    print(f"   verify() after tampering -> ok={result.ok}, broken_at_sequence={result.broken_at_sequence}")
 
 
 if __name__ == "__main__":

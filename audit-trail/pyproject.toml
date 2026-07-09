@@ -1,0 +1,17 @@
+[project]
+name = "act-audit-trail"
+version = "0.1.0"
+description = "Phase 2 enforcement component for Agent Control Tower: a local, hash-chained, tamper-evident audit log for policy decisions."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["act_audit_trail*"]
