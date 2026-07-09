@@ -21,6 +21,14 @@ def client(audit_log):
     return TestClient(create_app(audit_log))
 
 
+def test_dashboard_serves_html(client):
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+    assert "ACT Control Plane" in resp.text
+    assert "fetch(" in resp.text  # sanity check it's the interactive page, not a stub
+
+
 def test_health(client):
     resp = client.get("/health")
     assert resp.status_code == 200

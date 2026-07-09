@@ -44,6 +44,7 @@ def main() -> None:
 
     port = server.servers[0].sockets[0].getsockname()[1]
     base = f"http://127.0.0.1:{port}"
+    print(f"Dashboard running at {base}/ -- open it in a browser before this script exits.\n")
 
     try:
         print("GET /decisions:")
@@ -57,6 +58,11 @@ def main() -> None:
 
         print("\nGET /verify:")
         print(json.dumps(get(f"{base}/verify"), indent=2))
+
+        print(f"\nOpen {base}/ in a browser now -- staying up for 60s, Ctrl+C to stop sooner.")
+        time.sleep(60)
+    except KeyboardInterrupt:
+        pass
     finally:
         server.should_exit = True
         thread.join(timeout=5)

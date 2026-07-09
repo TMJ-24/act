@@ -11,8 +11,15 @@ control plane.
 
 Point `create_app()` at an `AuditLog` (the same file a `ControlTower` or
 `PolicyGateway` was configured to write to via `audit_log_path`) and it
-turns the raw hash-chained JSONL into browsable, filterable JSON:
+turns the raw hash-chained JSONL into browsable, filterable JSON -- and a
+small dashboard:
 
+- `GET /` -- a single-page dashboard (`static/dashboard.html`, vanilla
+  HTML/CSS/JS, no build step, no new dependency): stat tiles for
+  total/allowed/denied and chain integrity, a bar chart of which named
+  policies matched most often, and a filterable decisions table. Fetches
+  the JSON endpoints below over same-origin `fetch()`, so no CORS wiring is
+  needed as long as you keep it behind one process.
 - `GET /health` -- liveness.
 - `GET /decisions?agent_id=&tool_id=&allowed=&limit=` -- newest-first list,
   optionally filtered.

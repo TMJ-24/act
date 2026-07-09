@@ -13,10 +13,14 @@ the raw hash-chained JSONL into browsable, filterable JSON.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Optional
 
 from act_audit_trail import AuditLog
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse
+
+_DASHBOARD_HTML = (Path(__file__).parent / "static" / "dashboard.html").read_text(encoding="utf-8")
 
 
 def create_app(audit_log: AuditLog) -> FastAPI:
@@ -25,6 +29,13 @@ def create_app(audit_log: AuditLog) -> FastAPI:
         version="0.1.0",
         description="Read-only, unauthenticated view over an ACT audit trail. Not for production use as-is.",
     )
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def dashboard() -> str:
+        # Same-origin as the JSON endpoints below, so its fetch() calls need
+        # no CORS handling -- and no auth handling either, which is exactly
+        # the gap documented in README.md.
+        return _DASHBOARD_HTML
 
     @app.get("/health")
     def health() -> dict:
